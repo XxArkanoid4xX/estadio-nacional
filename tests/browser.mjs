@@ -81,6 +81,9 @@ try {
   await page.getByLabel('Pista atlética').selectOption('blue');
   await page.getByRole('button', { name: 'Etiquetas de los sectores' }).click();
   await frame(page);
+  const pacific = await page.locator('[data-sector-marker="pacifico"]').boundingBox();
+  const canopy = await page.locator('[data-sector-marker="marquesina"]').boundingBox();
+  assert.ok(pacific && canopy && Math.abs(pacific.y - canopy.y) > 39, 'Pacífico y Marquesina tienen etiquetas separadas');
   await page.locator('[data-sector-marker="andes"]').click();
   await page.getByRole('heading', { name: 'Andes' }).waitFor();
   await frame(page);

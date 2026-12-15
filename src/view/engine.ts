@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { Seat } from '../data/inventory.ts';
 import { buildColiseum } from '../model/coliseum.ts';
 import { buildField } from '../model/field.ts';
-import { SECTORS, type SectorId } from '../model/layout.ts';
+import { outline, rowDepth, rowHeight, SECTORS, type SectorId } from '../model/layout.ts';
 import { createLighting, type LightingMode } from '../model/lighting.ts';
 import { createSeating } from '../model/seating.ts';
 import { buildTerraces, selectedSectorBand, sectorTargets } from '../model/terraces.ts';
@@ -54,7 +54,7 @@ export function mountStadium(canvas: HTMLCanvasElement, callbacks: Callbacks, in
   const projected = new T.Vector3();
   const markerLayer = viewport.querySelector<HTMLElement>('[data-marker-layer]');
   const markers = SECTORS.map(sector => ({
-    point: sectorCenter(sector.id),
+    point: sector.id === 'pacifico' ? outline(220, rowDepth(21), rowHeight(21)) : sectorCenter(sector.id),
     element: markerLayer?.querySelector<HTMLElement>('[data-sector-marker="' + sector.id + '"]'),
   }));
 
