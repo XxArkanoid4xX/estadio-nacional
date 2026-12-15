@@ -1,0 +1,10 @@
+/.checks
+/dist
+/node_modules
+/.git
+/.vercel
+/.env
+/.env.*
+/playwright-report
+/test-results
+*.log
