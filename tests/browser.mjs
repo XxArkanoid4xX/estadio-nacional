@@ -55,7 +55,9 @@ async function drag(page, box, right = false) {
 try {
   const desk = await browser.newContext({ viewport: { width: 1440, height: 920 }, reducedMotion: 'reduce' });
   const { page, canvas, stage } = await load(desk);
-  await page.getByRole('heading', { name: 'Estadio Nacional.' }).waitFor();
+  await page.getByRole('heading', { name: 'Estadio Nacional', exact: true }).waitFor();
+  await page.locator('.intro-image').evaluate(image => image.decode());
+  await page.getByRole('link', { name: 'Explorar estadio', exact: true }).click();
   await record(page, 'escritorio');
   const box = await canvas.boundingBox();
   const before = await canvas.screenshot();
@@ -70,11 +72,16 @@ try {
   assert.notDeepEqual(await canvas.screenshot(), panned, 'zoom');
   await page.getByRole('button', { name: 'Restablecer cámara', exact: true }).click();
   assert.equal(await stage.getAttribute('data-mode'), 'overview');
+  // Start the projected seat check without any residual orbit damping.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-render="ready"]').waitFor({ timeout: 60000 });
+  await frame(page);
   await page.getByRole('button', { name: 'Aérea', exact: true }).click();
   assert.equal(await stage.getAttribute('data-mode'), 'aerial');
   await frame(page);
   const blue = await canvas.screenshot();
   await page.getByLabel('Pista atlética').selectOption('red');
+  assert.equal(await page.getByRole('group', { name: 'Plano de los cinco sectores' }).getAttribute('data-track'), 'red');
   await frame(page);
   assert.notDeepEqual(await canvas.screenshot(), blue, 'cambio de acabado de pista');
   await record(page, 'aerea-roja');
@@ -129,6 +136,14 @@ try {
   const west = await canvas.screenshot();
   assert.notDeepEqual(east, west, 'perspectivas de sectores distintos');
   await record(page, 'butaca-marquesina');
+  const comparison = page.getByRole('region', { name: 'Comparar perspectivas' });
+  await comparison.getByRole('button', { name: 'Ver perspectiva ' + targetSeat.id, exact: true }).click();
+  assert.equal(await comparison.getByRole('button', { name: 'Ver perspectiva ' + targetSeat.id, exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await stage.getAttribute('data-mode'), 'seat');
+  await frame(page);
+  assert.notDeepEqual(await canvas.screenshot(), west, 'el comparador vuelve a la posición de Andes');
+  await comparison.getByRole('button', { name: 'Ver perspectiva MQ-04-010', exact: true }).click();
+  await frame(page);
   await page.getByRole('button', { name: 'Iluminación nocturna' }).click();
   await frame(page);
   assert.notDeepEqual(await canvas.screenshot(), west, 'iluminación');
@@ -141,25 +156,44 @@ try {
     assert.equal(await stage.getAttribute('data-mode'), 'sector');
     await page.getByRole('button', { name: 'Todos los sectores' }).click();
   }
-  await chooseSector(page, 'Galería Sur');
-  await page.getByRole('button', { name: /no disponible/ }).first().click();
+  const plan = page.getByRole('group', { name: 'Plano de los cinco sectores' });
+  assert.equal(await plan.getByRole('button').count(), 5);
+  assert.equal(await page.getByRole('link', { name: /Graderías de la Dignidad/ }).getAttribute('href'), '#patrimonio');
+  const south = plan.getByRole('button', { name: 'Galería Sur en el plano', exact: true });
+  await south.click();
+  assert.equal(await south.getAttribute('aria-pressed'), 'true');
+  await page.getByRole('heading', { name: 'Galería Sur', exact: true }).waitFor();
+  const reserve = INVENTORY.get('sur').find(seat => seat.row === 4 && !seat.available);
+  assert.ok(reserve);
+  await page.getByLabel('Fila', { exact: true }).selectOption('4');
+  await page.getByLabel('Bloque', { exact: true }).selectOption(String(reserve.block));
+  const row = page.getByRole('group', { name: 'Localidades de la fila 4' });
+  assert.equal(await row.getByRole('button').count(), INVENTORY.get('sur').filter(seat => seat.row === 4 && seat.block === reserve.block).length);
+  await row.getByRole('button', { name: 'Asiento ' + reserve.number + ', no disponible', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Confirmar selección' }).isEnabled(), false);
   await desk.close();
-  console.log('Escritorio: órbita, desplazamiento, zoom, aérea, pista, cinco sectores, butaca 3D, las dos perspectivas, noche y confirmación.');
+  console.log('Escritorio: plano, bloques, comparador, raycast, navegación, pista, iluminación y confirmación.');
 
   const tablet = await browser.newContext({ ...devices['iPad (gen 7)'], reducedMotion: 'reduce' });
   const tab = await load(tablet);
   assert.ok(await tab.page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
+  await tab.page.getByRole('link', { name: 'Abrir plano de localidades', exact: true }).tap();
+  const tabletPlan = tab.page.getByRole('group', { name: 'Plano de los cinco sectores' });
+  for (const sector of ['Pacífico', 'Marquesina']) {
+    await tabletPlan.getByRole('button', { name: sector + ' en el plano', exact: true }).tap();
+    await tab.page.getByRole('heading', { name: sector, exact: true }).waitFor();
+  }
   await tab.page.getByRole('button', { name: 'Aérea', exact: true }).tap();
   await frame(tab.page);
   await record(tab.page, 'tablet');
   await tablet.close();
-  console.log('Tablet: vista aérea táctil y diseño sin desbordamiento.');
+  console.log('Tablet: plano táctil de Pacífico y Marquesina, vista aérea y sin desbordamiento.');
 
   const mobile = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
   const phone = await load(mobile);
   assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
   await record(phone.page, 'telefono');
+  await phone.page.getByRole('link', { name: 'Explorar estadio', exact: true }).tap();
   const touchBox = await phone.canvas.boundingBox();
   const client = await mobile.newCDPSession(phone.page);
   const x = Math.round(touchBox.x + touchBox.width * .44), y = Math.round(touchBox.y + touchBox.height * .52);
@@ -169,14 +203,25 @@ try {
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await frame(phone.page);
   assert.notDeepEqual(await phone.canvas.screenshot(), first, 'órbita táctil');
-  await phone.page.locator('.sector-item').filter({ hasText: 'Galería Norte' }).tap();
+  await phone.page.getByRole('button', { name: 'Galería Norte en el plano', exact: true }).tap();
   await phone.page.getByRole('heading', { name: 'Galería Norte' }).waitFor();
   await phone.page.getByLabel('Fila', { exact: true }).selectOption('4');
-  await phone.page.getByRole('button', { name: /, disponible/ }).first().tap();
+  await phone.page.getByLabel('Bloque', { exact: true }).selectOption('1');
+  const firstMobile = phone.page.getByRole('button', { name: /, disponible/ }).first();
+  const code = await firstMobile.getAttribute('title');
+  await firstMobile.tap();
   await phone.page.getByRole('button', { name: 'Ver desde mi butaca' }).tap();
   assert.equal(await phone.stage.getAttribute('data-mode'), 'seat');
+  await phone.page.getByRole('button', { name: 'Buscar por código' }).tap();
+  await phone.page.getByLabel('Código de localidad').fill('MQ-04-010');
+  await phone.page.getByRole('button', { name: 'Buscar localidad' }).tap();
+  await phone.page.getByRole('button', { name: 'Ver desde mi butaca' }).tap();
+  const previous = phone.page.getByRole('button', { name: 'Ver perspectiva ' + code, exact: true });
+  await previous.tap();
+  assert.equal(await previous.getAttribute('aria-pressed'), 'true');
+  await phone.stage.getByText(/Galería Norte · Fila 4/).waitFor();
   await mobile.close();
-  console.log('Teléfono: giro táctil, sector, fila, localidad y perspectiva.');
+  console.log('Teléfono: giro táctil, sector, fila, bloque, búsqueda y comparación de vistas.');
   assert.deepEqual(errors, [], 'sin errores de consola, página o HTTP');
 } finally {
   await browser.close();

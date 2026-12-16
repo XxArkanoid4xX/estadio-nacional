@@ -71,6 +71,30 @@ test('cada butaca produce su propia cámara y el buscador identifica su código 
   assert.ok(height > 150, 'los extremos del Coliseo caben en la vista aérea');
 });
 
+test('el comparador registra perspectivas visitadas y conserva la pista y la iluminación', () => {
+  const first = findSeat('AN-04-010')!, second = findSeat('MQ-04-010')!;
+  let state = changeSelection(initialSelection, { type: 'seat', seat: first });
+  state = changeSelection(state, { type: 'view', view: 'seat' });
+  state = changeSelection(state, { type: 'seat', seat: second });
+  assert.equal(state.lastPerspective, first);
+  assert.equal(state.previousPerspective, null);
+  assert.equal(changeSelection(state, { type: 'compare' }), state);
+  state = changeSelection(state, { type: 'view', view: 'seat' });
+  state = changeSelection(state, { type: 'light', mode: 'night' });
+  state = changeSelection(state, { type: 'track', mode: 'red' });
+  const compared = changeSelection(state, { type: 'compare' });
+  assert.equal(compared.seat, first);
+  assert.equal(compared.sector, first.sector);
+  assert.equal(compared.view, 'seat');
+  assert.equal(compared.previousPerspective, second);
+  assert.equal(compared.lighting, 'night');
+  assert.equal(compared.track, 'red');
+  assert.equal(compared.confirmed, false);
+  const back = changeSelection(compared, { type: 'compare' });
+  assert.equal(back.seat, second);
+  assert.ok(back.revision > compared.revision);
+});
+
 test('los controles de escena y cámara conservan la localidad y la confirmación respeta el estado', () => {
   const seat = INVENTORY.get('marquesina')!.find(entry => entry.available)!;
   const chosen = changeSelection(initialSelection, { type: 'seat', seat });

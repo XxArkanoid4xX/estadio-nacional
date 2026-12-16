@@ -6,7 +6,9 @@ Explorador independiente del Coliseo Central Julio Martínez Prádanos del Parqu
 
 - Modelo 3D con explanada, fachada de hormigón, marquesina en poniente, volumen de marcador al sur, cuatro torres de iluminación, pista atlética y cancha de fútbol.
 - Vistas general, aérea, de sector, de ubicación y desde la butaca. Órbita, panorámica, zoom, pantalla completa, giro desde la localidad y reinicio de cámara.
-- 33.151 localidades simuladas, con búsqueda por código y selección por fila o directamente en el modelo. Por ejemplo, `MQ-04-010` corresponde a la fila 4, asiento 10 de la muestra de Marquesina.
+- Plano interactivo basado en la geometría del Coliseo. Separa Pacífico de Marquesina, sigue el color de pista elegido y señala el área de memoria fuera del inventario.
+- 33.151 localidades simuladas, con búsqueda por código y selección por fila y bloque o directamente en el modelo. Por ejemplo, `MQ-04-010` corresponde a la fila 4, asiento 10 de la muestra de Marquesina.
+- Comparación entre las dos últimas perspectivas visitadas, con altura de observación y distancia horizontal al borde de la cancha como estimaciones.
 - Precios, disponibilidad y confirmación de demostración. Cambiar de perspectiva, pista o iluminación conserva la selección.
 - Aspecto diurno y nocturno. El selector «Pista atlética» ofrece el acabado azul histórico y la superficie roja instalada para Santiago 2023. El azul se muestra al entrar por solicitud del proyecto.
 
