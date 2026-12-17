@@ -8,7 +8,10 @@ import { createSeating } from '../model/seating.ts';
 import { buildTerraces, selectedSectorBand, sectorTargets } from '../model/terraces.ts';
 import { buildTrack, type TrackMode } from '../model/track.ts';
 import { createCamera } from './camera.ts';
-import { sectorCenter, type ViewMode } from './poses.ts';
+import { seatPose, sectorCenter, type ViewMode } from './poses.ts';
+import { greciaApproach } from '../model/grecia.ts';
+import type { SolarReading } from '../model/solar.ts';
+import { collectSolarBarriers, measureSun } from '../model/solar-exposure.ts';
 
 export interface SceneState {
   view: ViewMode;
@@ -30,7 +33,9 @@ export function mountStadium(canvas: HTMLCanvasElement, callbacks: Callbacks, in
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   const scene = new T.Scene();
   const small = window.matchMedia('(pointer: coarse)').matches || viewport.clientWidth < 650;
-  renderer.shadowMap.enabled = !small;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -38,7 +43,13 @@ export function mountStadium(canvas: HTMLCanvasElement, callbacks: Callbacks, in
   renderer.setClearColor(0x000000, 0);
   const seating = createSeating(), lighting = createLighting(!small);
   const track = buildTrack();
-  scene.add(buildColiseum(), buildTerraces(), buildField(), track.group, seating.group, lighting.group);
+  const coliseum = buildColiseum();
+  const terraces = buildTerraces();
+  const grecia = greciaApproach();
+  scene.add(coliseum, terraces, buildField(), track.group, seating.group, lighting.group, grecia);
+  scene.updateMatrixWorld(true);
+  const solarBarriers = collectSolarBarriers([coliseum, terraces, grecia]);
+  let solarReading: SolarReading | undefined;
   const proxies = sectorTargets();
   const bands = new Map(SECTORS.map(sector => [sector.id, selectedSectorBand(sector)] as const));
   scene.add(...proxies, ...bands.values());
@@ -95,7 +106,10 @@ export function mountStadium(canvas: HTMLCanvasElement, callbacks: Callbacks, in
   resize.observe(canvas);
 
   function setState(next: SceneState) {
-    if (next.lighting !== state.lighting) lighting.setMode(next.lighting);
+    if (next.lighting !== state.lighting) {
+      lighting.setMode(next.lighting, solarReading);
+      renderer.shadowMap.needsUpdate = true;
+    }
     if (next.track !== state.track) track.setMode(next.track);
     for (const [id, band] of bands) band.visible = id === next.sector && next.view !== 'seat';
     if (next.revision !== state.revision) controller.go(next.view, next.sector, next.seat);
@@ -135,6 +149,15 @@ export function mountStadium(canvas: HTMLCanvasElement, callbacks: Callbacks, in
   canvas.addEventListener('webglcontextlost', lost);
 
   return {
+    setSolar(reading?: SolarReading, seat?: Seat | null) {
+      if (reading !== solarReading) {
+        solarReading = reading;
+        lighting.setMode(state.lighting, reading);
+        renderer.shadowMap.needsUpdate = true;
+        invalidate();
+      }
+      return reading && seat ? measureSun(seatPose(seat).position, reading, solarBarriers) : undefined;
+    },
     update: setState,
     zoom: controller.zoom,
     dispose() {
@@ -157,7 +180,7 @@ export function mountStadium(canvas: HTMLCanvasElement, callbacks: Callbacks, in
         }
       });
       lighting.group.traverse(object => {
-        if (object instanceof T.DirectionalLight) object.shadow.dispose();
+        if (object instanceof T.DirectionalLight || object instanceof T.SpotLight) object.shadow.dispose();
       });
       resources.forEach(resource => resource.dispose());
       renderer.dispose();

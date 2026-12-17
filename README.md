@@ -70,3 +70,9 @@ npm run test:browser
 ## Despliegue
 
 Proyecto Vite estático. Vercel instala con `npm ci`, ejecuta `npm run build` y publica `dist`. La rama de producción es `main`. El proyecto funciona sin variables de entorno, backend ni conexión con sistemas de venta de entradas. Las capturas locales y referencias visuales se excluyen de Git y Vercel.
+
+## Luz del partido y acceso por avenida Grecia
+
+El extremo norte de la cancha se orienta aproximadamente 7,53° al este del norte verdadero, calculado a partir del polígono cartográfico. SunCalc y la hora civil de Chile gobiernan las sombras y la estimación desde los ojos de la persona sentada. Dos torres proyectan sombras nocturnas de resolución adaptativa. La fotometría y la geometría de las obstrucciones se mantienen como aproximaciones. [Cancha en OpenStreetMap](https://www.openstreetmap.org/way/52100528).
+
+La explanada y los senderos hacia avenida Grecia se representan como contexto. El catálogo conserva separadas Marquesina y Pacífico y excluye el sitio de memoria. [Parque Estadio Nacional](https://parqueestadionacional.cl/).
