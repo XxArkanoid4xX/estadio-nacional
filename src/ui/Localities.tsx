@@ -123,7 +123,7 @@ export function Localities({ state, dispatch }: { state: ExperienceState; dispat
     </div>
     <div className="panel-foot">
       <Lookup onSeat={select} />
-      <p>Localidades, disponibilidad y precios de demostración.</p>
+      <p>Localidades, disponibilidad y precios de demostración. El sector de memoria de Galería Norte queda fuera de la selección.</p>
     </div>
   </aside>;
 }

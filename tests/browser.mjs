@@ -150,6 +150,21 @@ try {
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await frame(page);
   await record(page, 'noche');
+
+  const sunPanel = page.locator('.match-sun');
+  await sunPanel.locator('summary').click();
+  await sunPanel.getByRole('checkbox', { name: 'Simular fecha y hora' }).check();
+  await sunPanel.getByLabel('Fecha del partido').fill('2026-12-21');
+  await sunPanel.getByLabel('Hora del partido').fill('08:30');
+  await sunPanel.locator('output').getByText(/MQ-04-010.*(Sol|Sombra)/).waitFor();
+  await frame(page);
+  const morningSolar = await canvas.screenshot();
+  await sunPanel.getByLabel('Hora del partido').fill('18:00');
+  await frame(page);
+  assert.notDeepEqual(await canvas.screenshot(), morningSolar, 'la hora del partido modifica la luz');
+  await sunPanel.getByLabel('Hora del partido').fill('23:30');
+  await sunPanel.locator('output').getByText(/Sol bajo el horizonte/).waitFor();
+  await sunPanel.locator('summary').click();
   await page.getByRole('button', { name: 'Todos los sectores' }).click();
   for (const { name } of SECTORS) {
     await chooseSector(page, name);
